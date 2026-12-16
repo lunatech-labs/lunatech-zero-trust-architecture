@@ -1,0 +1,44 @@
+# The only way in from outside: TLS 1.3, two hostnames.
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: edge
+  namespace: istio-ingress
+spec:
+  selector:
+    istio: ingress
+  servers:
+    - port: { number: 443, name: https, protocol: HTTPS }
+      hosts: [app.localtest.me, auth.localtest.me]
+      tls:
+        mode: SIMPLE
+        credentialName: zt-tls
+        minProtocolVersion: TLSV1_3
+    - port: { number: 80, name: http, protocol: HTTP }
+      hosts: [app.localtest.me, auth.localtest.me]
+      tls:
+        httpsRedirect: true
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: app
+  namespace: istio-ingress
+spec:
+  hosts: [app.localtest.me]
+  gateways: [edge]
+  http:
+    - route:
+        - destination: { host: frontend.apps.svc.cluster.local, port: { number: 8080 } }
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: auth
+  namespace: istio-ingress
+spec:
+  hosts: [auth.localtest.me]
+  gateways: [edge]
+  http:
+    - route:
+        - destination: { host: keycloak.iam.svc.cluster.local, port: { number: 8080 } }
