@@ -100,11 +100,6 @@ All in `k8s/zero-trust/`:
 ## Out of scope (named for the blog's "next steps")
 
 - Vault dynamic DB credentials
-- Device posture
 - Image signing and digest pinning
 - cert-manager
 - OPA / external authorization
-- Kiali / Grafana
-- Persistent volumes
-- High availability
-- CI
