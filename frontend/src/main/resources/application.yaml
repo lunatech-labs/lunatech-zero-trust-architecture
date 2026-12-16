@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: frontend
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: notes-web
+            client-secret: ${OIDC_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid
+        provider:
+          keycloak:
+            # The browser is redirected to the public Keycloak URL...
+            authorization-uri: https://auth.localtest.me/realms/zt/protocol/openid-connect/auth
+            # ...while server-to-server calls stay inside the mesh (mTLS).
+            # No issuer-uri on purpose: it would trigger discovery on the public URL.
+            token-uri: http://keycloak.iam.svc.cluster.local:8080/realms/zt/protocol/openid-connect/token
+            jwk-set-uri: http://keycloak.iam.svc.cluster.local:8080/realms/zt/protocol/openid-connect/certs
+            user-info-uri: http://keycloak.iam.svc.cluster.local:8080/realms/zt/protocol/openid-connect/userinfo
+            user-name-attribute: preferred_username
+
+server:
+  # TLS ends at the Istio gateway; trust its X-Forwarded-* so redirects use https.
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax
+
+backend:
+  url: http://backend.apps.svc.cluster.local:8080
+
+logout:
+  url: https://auth.localtest.me/realms/zt/protocol/openid-connect/logout?client_id=notes-web&post_logout_redirect_uri=https://app.localtest.me/
