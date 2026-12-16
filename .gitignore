@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+target/
+.idea/
+.vscode/
+.DS_Store
