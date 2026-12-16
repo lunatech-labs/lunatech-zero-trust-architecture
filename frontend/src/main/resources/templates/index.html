@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="utf-8">
+	<title>Zero-trust notes</title>
+</head>
+<body>
+<h1>Zero-trust notes</h1>
+
+<p>Signed in as <strong th:text="${user}">user</strong>, roles <span th:text="${roles}">[]</span></p>
+<form th:action="@{/logout}" method="post"><button>Log out</button></form>
+
+<p th:if="${error}" role="alert" style="color:#b00020" th:text="${error}">error</p>
+
+<form th:action="@{/notes}" method="post">
+	<label for="body">New note</label>
+	<input id="body" name="body" maxlength="500" required>
+	<button>Add</button>
+</form>
+
+<ul>
+	<li th:each="note : ${notes}">
+		<strong th:text="${note.author}">author</strong>: <span th:text="${note.body}">body</span>
+		<small th:text="${note.createdAt}">when</small>
+	</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: backend
+  datasource:
+    url: jdbc:postgresql://postgres.data.svc.cluster.local:5432/notes
+    username: notes_app
+    password: ${DB_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Browser-facing issuer: every token must carry it in "iss".
+          issuer-uri: https://auth.localtest.me/realms/zt
+          # Signing keys are fetched in-cluster, over the mesh.
+          jwk-set-uri: http://keycloak.iam.svc.cluster.local:8080/realms/zt/protocol/openid-connect/certs
+          audiences: notes-api
+          authorities-claim-name: roles
+          authority-prefix: ROLE_

@@ -1,0 +1,46 @@
+# postgres: only the backend workload, only the Postgres port.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: postgres
+  namespace: data
+spec:
+  selector:
+    matchLabels: { app: postgres }
+  action: ALLOW
+  rules:
+    - from:
+        - source: { principals: [cluster.local/ns/apps/sa/backend] }
+      to:
+        - operation: { ports: ["5432"] }
+---
+# keycloak: each caller gets only the endpoints it needs.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: keycloak
+  namespace: iam
+spec:
+  selector:
+    matchLabels: { app: keycloak }
+  action: ALLOW
+  rules:
+    # Browsers, through the gateway: login pages, never the admin console.
+    - from:
+        - source: { principals: [cluster.local/ns/istio-ingress/sa/istio-ingress] }
+      to:
+        - operation: { notPaths: [/admin, /admin/*] }
+    # frontend: code-for-token exchange, signing keys, user info.
+    - from:
+        - source: { principals: [cluster.local/ns/apps/sa/frontend] }
+      to:
+        - operation:
+            paths:
+              - /realms/zt/protocol/openid-connect/token
+              - /realms/zt/protocol/openid-connect/certs
+              - /realms/zt/protocol/openid-connect/userinfo
+    # backend (app and its sidecar): signing keys only.
+    - from:
+        - source: { principals: [cluster.local/ns/apps/sa/backend] }
+      to:
+        - operation: { methods: [GET], paths: [/realms/zt/protocol/openid-connect/certs] }

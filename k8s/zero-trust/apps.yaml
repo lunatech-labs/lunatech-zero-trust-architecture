@@ -1,0 +1,47 @@
+# frontend: only reachable through the gateway.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: frontend
+  namespace: apps
+spec:
+  selector:
+    matchLabels: { app: frontend }
+  action: ALLOW
+  rules:
+    - from:
+        - source: { principals: [cluster.local/ns/istio-ingress/sa/istio-ingress] }
+---
+# backend: any JWT presented must be a valid Keycloak token for this API.
+apiVersion: security.istio.io/v1
+kind: RequestAuthentication
+metadata:
+  name: backend
+  namespace: apps
+spec:
+  selector:
+    matchLabels: { app: backend }
+  jwtRules:
+    - issuer: https://auth.localtest.me/realms/zt
+      jwksUri: http://keycloak.iam.svc.cluster.local:8080/realms/zt/protocol/openid-connect/certs
+      audiences: [notes-api]
+      forwardOriginalToken: true # the app verifies the token again
+---
+# backend: only the frontend workload, only on behalf of a logged-in user. Workload identity AND user
+# identity, on every request. What each role may do (reader, writer) is decided once, in the app.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: backend
+  namespace: apps
+spec:
+  selector:
+    matchLabels: { app: backend }
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: [cluster.local/ns/apps/sa/frontend]
+            requestPrincipals: ["https://auth.localtest.me/realms/zt/*"]
+      to:
+        - operation: { methods: [GET, POST], paths: [/api/notes] }

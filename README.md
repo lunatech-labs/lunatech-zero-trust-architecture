@@ -3,13 +3,13 @@
 A fictional notes app built using Spring Boot, Postgres, Keycloak on minikube with Istio,
 deployed by Terraform, to show zero-trust principles in practice.
 
-Design and principle-by-principle mapping can be seen in [docs/architecture.md](docs/architecture.md).
+Repo layout, architecture diagram, zero-trust principles and policies: [docs/architecture.md](docs/architecture.md).
 
 ## Prerequisites
 
 - A running container engine: Docker Desktop or colima (default), or Podman (`make ... DRIVER=podman`)
 - minikube, kubectl, Terraform 1.10+
-- Java 25, only to run the unit tests (Maven comes with `./mvnw`)
+- Java 25 and Maven 3.9+, only to run the unit tests
 - About 4 CPUs and 8 GB RAM free for the cluster
 
 ## Run it
@@ -49,11 +49,11 @@ Bob can list notes; adding one is refused with a 403.
 ## Tests
 
 ```bash
-cd backend && ./mvnw test
+cd backend && mvn test
 ```
 
 ```bash
-cd frontend && ./mvnw test
+cd frontend && mvn test
 ```
 
 The backend test runs the real security rules, role mapping and SQL (H2); only JWT signature checking is faked.
@@ -62,14 +62,17 @@ The backend test runs the real security rules, role mapping and SQL (H2); only J
 
 | Path | What |
 |---|---|
-| `backend/`, `frontend/` | Spring Boot 4.2 apps (Java 25) and their Dockerfiles |
-| `k8s/base/` | Deployments, Services, ServiceAccounts, gateway routes |
-| `k8s/zero-trust/` | mTLS, default deny, per-identity allow rules, JWT checks, egress lock, NetworkPolicies |
-| `terraform/platform/` | Namespaces and Istio (Helm) |
-| `terraform/workloads/` | Generated secrets, edge certificate, Keycloak realm, everything under `k8s/` |
+| `backend/`, `frontend/` | Spring Boot apps (Java 25, Maven), multi-stage Dockerfile (non-root) |
+| `k8s/base/` | Deployments, Services, ServiceAccounts, ConfigMaps, Gateway + VirtualServices |
+| `k8s/zero-trust/` | Every zero-trust policy: mTLS, authorization, JWT rules, egress lock, NetworkPolicies |
+| `terraform/platform/` | Stage 1: namespaces, Istio (Helm) |
+| `terraform/workloads/` | Stage 2: generated secrets, edge TLS certificate, Keycloak realm, everything under `k8s/` |
+| `scripts/podman-dns.sh` | CoreDNS fix for the Podman driver, run by `make up DRIVER=podman` |
+
+## Clean up
+
+Delete the whole cluster:
 
 ```bash
 make down
 ```
-
-deletes the whole cluster.

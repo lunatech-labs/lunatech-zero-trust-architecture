@@ -1,7 +1,18 @@
+# Terraform
 .terraform/
 *.tfstate
 *.tfstate.*
+
+# Maven
 target/
+
+# IDEs and macOS
 .idea/
+*.iml
 .vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated
 .DS_Store
