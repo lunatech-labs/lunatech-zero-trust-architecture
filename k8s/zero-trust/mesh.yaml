@@ -1,0 +1,44 @@
+# Mesh-wide defaults (istio-system is the root namespace: these apply everywhere).
+
+# Never trust the network: every connection between workloads must be mutual TLS
+# with a mesh-issued identity. Plaintext is refused.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: istio-system
+spec:
+  mtls:
+    mode: STRICT
+---
+# Default deny: no workload accepts any request unless a policy explicitly allows it.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-nothing
+  namespace: istio-system
+spec: {}
+---
+# Egress control: proxies only route to services known to the mesh. The internet is unreachable.
+apiVersion: networking.istio.io/v1
+kind: Sidecar
+metadata:
+  name: default
+  namespace: istio-system
+spec:
+  outboundTrafficPolicy:
+    mode: REGISTRY_ONLY
+---
+# The gateway is the public entry point: anyone may connect to it.
+# What happens next is decided by the policies on each workload behind it.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: allow-public
+  namespace: istio-ingress
+spec:
+  selector:
+    matchLabels: { istio: ingress }
+  action: ALLOW
+  rules:
+    - {}
